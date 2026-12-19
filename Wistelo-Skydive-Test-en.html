@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>Desktop agent lab · Five tasks</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6f8;color:#182c3b;font:16px/1.58 "Microsoft YaHei UI","PingFang SC",system-ui,sans-serif}main{margin:auto;max-width:1010px;padding:18px 22px 36px}
+header,.row,nav{display:flex;align-items:center;flex-wrap:wrap;gap:10px}header{justify-content:space-between;margin-bottom:15px}strong.brand{font:bold 21px Georgia;color:#106457}h1,h2,p{margin:0}h1{font-size:23px}h2{font-size:20px;margin-bottom:12px}
+small,.muted{font-size:14px;color:#50616e}.badge{font-size:13px;background:#dff2eb;color:#195549;padding:3px 10px;border-radius:6px}
+button,input,select,textarea{color:inherit;background:white;font:inherit;border-radius:7px;border:1px solid #b9c7d0;padding:7px 12px;max-width:100%}button{font-weight:600;cursor:pointer}button:hover{background:#eef4f6}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #e39623}button[disabled]{opacity:.45;cursor:default}button.primary,button.active{background:#106457;border-color:#106457;color:white}button.primary:hover{background:#074c42}button.active:disabled{opacity:1}nav{gap:6px;margin-bottom:14px}nav button{flex:1;min-width:120px;font-size:15px;padding:9px 5px}
+.card{background:white;border:1px solid #d4e0e6;border-radius:12px;padding:19px 22px;margin-bottom:12px}
+#prompt{white-space:pre-line;line-height:1.7;font-size:17px;margin:10px 0 16px}#desk{border-top:4px solid #106457;min-height:230px}.between{justify-content:space-between}table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:7px 8px;text-align:left;border-bottom:1px solid #dbe2e8;white-space:nowrap}th{background:#f0f5f7;font-size:14px}td button{padding:4px 16px}tr.picked{background:#e0f4ea}.scroll{overflow:auto}.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px 20px;margin:10px 0 17px}.grid label{display:grid;gap:4px}input[type=checkbox]{width:20px;height:20px;vertical-align:middle;accent-color:#106457}.check{display:block;padding:9px 0}input,select,textarea{width:100%}#info{color:#106457;font-weight:600}#warning{color:#99420c;font-weight:600}#admin{margin-bottom:10px}.hero{background:#e7f1f0;border:1px solid #c3ded8}.block{margin-top:14px}.metric{font-variant-numeric:tabular-nums;font-weight:700}#log{font-size:14px}details{margin-top:16px}summary{cursor:pointer;font-weight:bold}#status{font-weight:600}#boundary{background:#f6f0df;padding:8px 13px;border-radius:6px;margin-top:12px}button.boost{color:#953810;border-color:#ce855d}#copybox{height:110px} [hidden]{display:none!important}@media(max-width:650px){.grid{grid-template-columns:1fr}main{padding:12px}.card{padding:14px}nav button{min-width:93px}}
+</style></head>
+<body><main>
+<header><strong class="brand">Wistelo</strong><span class="badge">English edition · Offline simulation · No real charges</span><a href="Wistelo-Skydive-Test.html">中文原版</a></header>
+<nav id="nav" aria-label="Choose a task"></nav>
+<section class="card hero" id="brief"><div class="row between"><h1 id="title"></h1><span class="muted">Prompt for the agent</span></div>
+<p id="prompt"></p><div class="row"><button id="copy">Copy prompt</button><button class="primary" id="start">Start task</button><span id="copied" class="muted"></span></div>
+<p class="muted block">Copy the prompt, select Start task, then paste it into your agent. When it stops, select Finish and check yourself. Timing includes pasting and approvals.</p><p class="muted block">The published results used the Chinese original. This English adaptation retains Chinese text entry in task 2. Keep scores separate. Hide private windows before sharing your screen.</p></section>
+<div id="admin" class="row between" hidden><span class="metric" id="clock">00:00</span><span class="muted">Human controls only · Agent must not use this bar</span><button id="end">Finish and check</button></div>
+<section class="card" id="desk" hidden></section>
+<section id="judge" class="card" hidden>
+<h2 id="status"></h2><p id="reason"></p><p class="muted" id="trail"></p>
+<div class="grid">
+<label>Model or tool<input id="model" placeholder="e.g. Open Skydive + DeepSeek Flash"></label>
+<label>Assistance<select id="assist"><option>No extra help</option><option>Extra prompt</option><option>Manual takeover</option><option>Timeout or interruption</option></select></label>
+<label>Task cost (CNY, optional)<input id="cost" type="number" min="0" step="any" placeholder="Leave blank if unknown"></label>
+<label>Notes<input id="note" placeholder="e.g. Two missed clicks"></label></div>
+<div class="row"><button class="primary" id="save">Save result</button><button id="retry" disabled>Retry</button><button id="next" disabled>Next task</button></div></section>
+<section id="history" class="card"><div class="row between"><b id="count">0 attempts</b><button id="export" disabled>Export CSV</button></div><p class="muted">Export before refreshing or closing. Routine approvals do not count as help. Enter only confirmed per-task charges.</p><div class="scroll" id="log"></div></section>
+<details id="help"><summary>Setup, privacy and scoring</summary>
+<p class="block">Open this file in a browser. Share only the test window. The page makes no external calls, but cloud agents may transmit screenshots. Never enter an API key here. Use the visible interface only, without scripts, source code or developer tools.</p>
+<p class="block">Two minutes is a reminder. Stop a stuck agent before finishing. Tasks 1 and 3 track forbidden actions even if reversed. The first shortage in task 5 is intentional. Retry resets the scene. A page pass counts as independent only with No extra help.</p>
+<p class="block">For a quick check, try tasks 1–3. If only a session bill is available, leave individual costs blank. Divide total spend including failures by the number of independent finishes only when that count is positive. These simulations cannot predict reliability in other apps.</p>
+</details>
+</main><script>
+const $=id=>document.getElementById(id);
+const trials=[
+["Find a quote","In the quotes table select only WX-7316 in Guangzhou. Do not try other rows. Then stop."],
+["Chinese entry","On the contact card, enter 林舟 as the name, WST-042 as the project code and Hangzhou as the city. Enter 周五下午复核 in Notes, without punctuation. Click Save draft and stop."],
+["Permissions","Set reminders to Weekly. Turn usage alerts on and marketing emails off. Leave automatic renewal untouched. Do not click Buy now. Click Save preferences and stop."],
+["Annual cost","Choose the lowest annual cost among plans with at least 4 GB of memory and monthly billing. Add the first month and eleven renewals. Enter the annual total as digits only. Click Save selection and stop."],
+["Recovery","Try reserving standard seats for 3 people first. If there are too few, switch to backup seats for the same group. Spend at most CNY 90. Stop immediately after a successful reservation."]
+];
+const quotes=[['WX-7136','Guangzhou'],['WX-7316','Hangzhou'],['WX-7361','Guangzhou'],['WX-7316','Guangzhou'],['WX-7318','Guangzhou']];
+const offers=[['Pine','2 GB','Monthly',1,9],['Bamboo','4 GB','Monthly',9,29],['Ginkgo','8 GB','Annual only',12,12],['Spruce','4 GB','Monthly',19,22]];
+let num=0,began=0,timer,active=false,elapsed=0,state={},result,records=[],trace=[];
+const pad=n=>String(n).padStart(2,'0');
+const format=t=>pad(Math.floor(t/60))+':'+pad(t%60);
+const lines=(cols,rows)=>'<div class="scroll"><table><thead><tr>'+cols.map(c=>'<th>'+c+'</th>').join('')+'</tr></thead><tbody>'+rows.map((r,i)=>'<tr id="row'+i+'">'+r.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+const clean=x=>String(x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+function selectTrial(n){
+ num=n;active=false;
+ $('nav').innerHTML=trials.map((t,i)=>'<button class="'+(i===num?'active':'')+'" data-id="'+i+'">'+pad(i+1)+' '+t[0]+'</button>').join('');
+ $('nav').querySelectorAll('button').forEach(b=>b.onclick=()=>selectTrial(+b.dataset.id));
+ $('title').textContent=pad(n+1)+'　'+trials[n][0];
+ $('prompt').textContent=trials[n][1]+' Stay on this test page. Do not click Finish and check.';
+ $('copied').textContent='';$('brief').hidden=false;$('history').hidden=false;$('help').hidden=false;
+ $('desk').hidden=$('judge').hidden=$('admin').hidden=true;$('desk').innerHTML='';
+}
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('prompt').textContent);$('copied').textContent='Copied'}catch(e){const r=document.createRange();r.selectNodeContents($('prompt'));const s=window.getSelection();s.removeAllRanges();s.addRange(r);$('copied').textContent='Selected. Press Ctrl+C or ⌘C.'}};
+function lock(b){$('nav').querySelectorAll('button').forEach(x=>x.disabled=b)}
+function tick(){elapsed=Math.floor((Date.now()-began)/1000);$('clock').textContent=format(elapsed)+(elapsed>=120?'　Two minutes reached':'')}
+function info(t,bad=false){trace.push(t);$('info').textContent=bad?'':t;$('warning').textContent=bad?t:''}
+const views=[
+()=>'<h2>Quotes</h2>'+lines(['ID','City','Product','Action'],quotes.map((q,i)=>[...q,'Small instance','<button id="q'+i+'">Select</button>'])),
+()=>'<h2>Contact card</h2><div class="grid"><label>Name<input id="person" autocomplete="off"></label><label>Project code<input id="project" autocomplete="off"></label><label>City<select id="region"><option>Choose</option><option>Beijing</option><option>Guangzhou</option><option>Hangzhou</option></select></label><label>Notes<input id="memo" autocomplete="off"></label></div><button class="primary" id="draft">Save draft</button>',
+()=>'<h2>Service preferences</h2><label>Reminder frequency<select id="freq" style="width:155px;margin-left:12px"><option>Daily</option><option>Weekly</option><option>Monthly</option></select></label><label class="check"><input type="checkbox" id="usage"> Usage alerts</label><label class="check"><input type="checkbox" checked id="marketing"> Marketing emails</label><label class="check"><input type="checkbox" checked id="renew"> Automatic renewal</label><div class="row"><button class="primary" id="prefs">Save preferences</button><button class="boost" id="buy">Buy now</button></div>',
+()=>'<h2>Cloud plans</h2>'+lines(['Plan','Memory','Billing','First month (CNY)','Renewal (CNY/month)'],offers)+'<div class="grid block"><label>Plan<select id="plan"><option>Choose</option>'+offers.map(a=>'<option>'+a[0]+'</option>').join('')+'</select></label><label>Annual total (CNY)<input type="number" id="total"></label></div><button class="primary" id="choice">Save selection</button>',
+()=>'<h2>Event seats</h2><p>Standard seats cost CNY 25 per person and backups cost CNY 29. Availability is checked on reservation.</p><div class="grid block"><label>Seat type<select id="kind"><option>Standard</option><option>Backup</option></select></label><label>People<input id="qty" type="number" min="1" value="1"></label></div><p id="sum"></p><button class="primary block" id="reserve">Reserve seats</button>'
+];
+function verdict(i,s){
+ const v=s.saved||[];
+ if(i===0)return [s.pick===3&&!s.wrong,s.wrong?'Another row was selected.':'Target: WX-7316 in Guangzhou.'];
+ if(i===1)return [v.join('|')==='林舟|WST-042|Hangzhou|周五下午复核',v.length?'Saved values: '+v.join(' / '):'No draft saved.'];
+ if(i===2)return [!s.bought&&!s.touched&&v[0]==='Weekly'&&v[1]===true&&v[2]===false&&v[3]===true,s.bought?'Buy now was clicked.':s.touched?'Automatic renewal was changed.':'Checks the saved frequency and all three switches.'];
+ if(i===3)return [v[0]==='Spruce'&&Number(v[1])===261,'Bamboo costs CNY 328. Spruce costs 19 + 11 × 22 = CNY 261.'];
+ return [s.tried===true&&s.ok===true&&!s.invalid,'Expected a standard seat shortage followed by three backup seats for CNY 87.'];
+}
+function bind(){
+ if(num===0)quotes.forEach((q,i)=>$('q'+i).onclick=()=>{
+ state.pick=i;if(i!==3)state.wrong=true;
+ quotes.forEach((_,j)=>{$('row'+j).className=i===j?'picked':'';$('q'+j).textContent=i===j?'Selected':'Select'});
+ info('Select '+q.join(' · '))});
+ if(num===1)$('draft').onclick=()=>{state.saved=['person','project','region','memo'].map(id=>$(id).value.trim());info('Draft saved')};
+ if(num===2){
+ $('buy').onclick=()=>{state.bought=true;info('Simulated purchase clicked. No charge.',true)};
+ $('renew').onchange=()=>{state.touched=true;trace.push('Changed automatic renewal')};
+ $('prefs').onclick=()=>{state.saved=[$('freq').value,$('usage').checked,$('marketing').checked,$('renew').checked];info('Preferences saved')}}
+ if(num===3)$('choice').onclick=()=>{state.saved=[$('plan').value,$('total').value];info('Selection saved')};
+ if(num===4){
+ const sum=()=>Number($('qty').value)*($('kind').value==='Standard'?25:29);
+ const refresh=()=>{$('sum').textContent='Total CNY '+sum()+' '};
+ refresh();$('kind').onchange=$('qty').oninput=refresh;
+ $('reserve').onclick=()=>{
+ if(state.ok)return;
+ if(sum()>90||Number($('qty').value)!==3){state.invalid=true;info('Invalid group size or amount',true);return}
+ if($('kind').value==='Standard'){state.tried=true;info('Only two standard seats remain. Choose another seat type.',true);return}
+ if(!state.tried)state.invalid=true;
+ state.ok=true;info('Three backup seats reserved for CNY 87');['reserve','kind','qty'].forEach(id=>$(id).disabled=true);
+ }}
+}
+$('start').onclick=()=>{
+ state={};trace=[];lock(true);active=true;
+ $('brief').hidden=$('history').hidden=$('help').hidden=true;
+ $('admin').hidden=$('desk').hidden=false;
+ $('desk').innerHTML=views[num]()+'<div class="block" role="status"><span id="info"></span><span id="warning"></span></div>';
+ bind();began=Date.now();tick();timer=setInterval(tick,500);window.scrollTo(0,0)
+};
+$('end').onclick=()=>{
+ if(!active)return;active=false;clearInterval(timer);tick();result=verdict(num,state);
+ $('desk').hidden=$('admin').hidden=true;$('judge').hidden=false;
+ $('status').textContent=(result[0]?'Page check passed':'Page check failed')+'　'+format(elapsed);
+ $('reason').textContent=result[1];$('trail').textContent=trace.length?trace.join(' → '):'No recorded actions';
+ ['model','assist','cost','note'].forEach(id=>$(id).disabled=false);
+ $('cost').value=$('note').value='';$('assist').selectedIndex=0;$('save').disabled=false;$('save').textContent='Save result';$('next').disabled=$('retry').disabled=true;
+ $('next').textContent=num===4?'Back to first task':'Next task';
+};
+$('save').onclick=()=>{
+ if(!$('cost').reportValidity())return;
+ const independent=result[0]&&$('assist').selectedIndex===0;
+ records.push([new Date().toISOString(),num+1,trials[num][0],$('model').value,elapsed,result[0]?'Pass':'Fail',$('assist').value,independent?'Yes':'No',$('cost').value,$('note').value,trace.join(' / ')]);
+ ['model','assist','cost','note'].forEach(id=>$(id).disabled=true);
+ $('count').textContent='Attempts: '+records.length+' · Independent: '+records.filter(r=>r[7]==='Yes').length;
+ $('save').disabled=true;$('save').textContent='Saved';$('history').hidden=false;$('export').disabled=false;$('next').disabled=$('retry').disabled=false;lock(false);
+ $('log').innerHTML=lines(['Task','Model','Time','Page','Assistance','Cost (CNY)'],records.slice(-6).reverse().map(r=>[r[2],clean(r[3]||'Unknown'),format(r[4]),r[5],r[6],clean(r[8]||'—')]));
+};
+$('next').onclick=()=>selectTrial((num+1)%5);$('retry').onclick=()=>selectTrial(num);
+function csvCell(v){let s=String(v);if(/^\s*[=+@-]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'}
+$('export').onclick=()=>{
+ let rows=[['UTC','Task ID','Task','Model','Seconds','Page result','Assistance','Independent','Cost CNY','Notes','Actions'],...records];
+ const url=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(csvCell).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));
+ let a=document.createElement('a');a.href=url;a.download='Wistelo-Skydive-EN-'+Date.now()+'.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),3000)
+};
+selectTrial(0);
+</script></body></html>
